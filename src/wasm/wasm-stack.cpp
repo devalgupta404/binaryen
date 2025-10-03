@@ -2956,6 +2956,18 @@ void BinaryInstWriter::mapLocalsAndEmitHeader() {
     scratchLocals[type] = nextFreeIndex[type];
   }
 
+  // Deduplicate localTypes to avoid multiple sections for the same type.
+  // This prevents unnecessary multiple local sections when the same type
+  // appears multiple times in localTypes vector.
+  std::vector<Type> uniqueLocalTypes;
+  for (auto& type : localTypes) {
+    if (std::find(uniqueLocalTypes.begin(), uniqueLocalTypes.end(), type) ==
+        uniqueLocalTypes.end()) {
+      uniqueLocalTypes.push_back(type);
+    }
+  }
+  localTypes = std::move(uniqueLocalTypes);
+
   o << U32LEB(numLocalsByType.size());
   for (auto& localType : localTypes) {
     o << U32LEB(numLocalsByType.at(localType));
